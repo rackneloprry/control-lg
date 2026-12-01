@@ -1,1 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Control LG">
+  <meta name="theme-color" content="#121212">
+  <title>Control Remoto LG</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --panel: #1e1e1e;
+      --btn: #2c2c2c;
+      --btn-active: #484848;
+      --accent: #a50034;
+      --text: #ffffff;
+      --muted: #9e9e9e;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 14px;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh;
+    }
+    .remote {
+      width: 100%; max-width: 370px;
+      background: var(--panel); border-radius: 28px;
+      padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    .status-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; font-size: 13px; color: var(--muted);
+    }
+    .dot {
+      height: 10px; width: 10px; border-radius: 50%;
+      display: inline-block; margin-right: 6px; background: #ff4444;
+    }
+    .dot.connected { background: #00c851; }
+    .btn {
+      background: var(--btn); color: var(--text);
+      border: none; border-radius: 14px;
+      padding: 14px; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: transform 0.08s, background 0.15s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn:active { background: var(--btn-active); transform: scale(0.95); }
+    .btn-power { background: var(--accent); width: 50px; height: 50px; border-radius: 50%; font-size: 18px; }
+    .btn-small { background: #2962ff; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
 
+    .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .ip-box {
+      background: #252525; border: 1px solid #333; color: #fff;
+      padding: 4px 8px; border-radius: 6px; font-size: 12px; width: 125px; text-align: right;
+    }
+
+    /* Volumen y Canales */
+    .rockers { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .rocker-col {
+      background: #252525; border-radius: 18px;
+      display: flex; flex-direction: column; align-items: center; overflow: hidden;
+    }
+    .rocker-col .btn { width: 100%; border-radius: 0; background: transparent; padding: 15px 0; font-size: 20px; }
+    .rocker-label { font-size: 11px; color: var(--muted); padding: 2px 0; }
+    .mid-col { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+
+    /* Cruceta D-Pad */
+    .dpad {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: #252525; padding: 12px; border-radius: 24px; margin-bottom: 16px;
+    }
+    .dpad .btn { height: 56px; border-radius: 16px; font-size: 18px; }
+    .btn-ok { background: var(--accent); font-weight: bold; }
+
+    /* Navegación */
+    .nav-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+
+    /* Teclado rápido para TV */
+    .keyboard-row { display: flex; gap: 8px; margin-bottom: 16px; }
+    .text-input {
+      flex: 1; background: #252525; border: 1px solid #383838; color: #fff;
+      border-radius: 12px; padding: 10px 12px; font-size: 14px; outline: none;
+    }
+
+    /* Apps */
+    .apps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .app-btn { font-size: 13px; padding: 12px; }
+    .yt { border-left: 4px solid #ff0000; }
+    .nf { border-left: 4px solid #e50914; }
+    .pv { border-left: 4px solid #00a8e1; }
+    .dp { border-left: 4px solid #113ccf; }
+
+    .help { margin-top: 14px; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.4; max-width: 350px; }
+    .help a { color: #64b5f6; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<div class="remote">
+  <div class="status-bar">
+    <div><span id="statusDot" class="dot"></span><span id="statusText">Desconectado</span></div>
+    <button class="btn btn-small" onclick="connectTV()">Reconectar</button>
+  </div>
+
+  <div class="top-row">
+    <button class="btn btn-power" onclick="sendSSAP('ssap://system/turnOff')">⏻</button>
+    <div style="text-align: right;">
+      <div style="font-size: 12px; font-weight: bold; margin-bottom: 4px;">LG LM631C0DBG</div>
+      <input type="text" id="tvIpInput" class="ip-box" value="192.168.1.98" onchange="saveIp()">
+    </div>
+  </div>
+
+  <div class="rockers">
+    <div class="rocker-col">
+      <button class="btn" onclick="sendSSAP('ssap://audio/volumeUp')">+</button>
+      <span class="rocker-label">VOL</span>
+      <button class="btn" onclick="sendSSAP('ssap://audio/volumeDown')">−</button>
+    </div>
+
+    <div class="mid-col">
+      <button class="btn" onclick="toggleMute()">🔇 Mute</button>
+      <button class="btn" onclick="sendInput('MENU')">⚙️ Ajustes</button>
+    </div>
+
+    <div class="rocker-col">
+      <button class="btn" onclick="sendSSAP('ssap://tv/channelUp')">▲</button>
+      <span class="rocker-label">CH</span>
+      <button class="btn" onclick="sendSSAP('ssap://tv/channelDown')">▼</button>
+    </div>
+  </div>
+
+  <div class="dpad">
+    <div></div>
+    <button class="btn" onclick="sendInput('UP')">▲</button>
+    <div></div>
+    <button class="btn" onclick="sendInput('LEFT')">◀</button>
+    <button class="btn btn-ok" onclick="sendInput('ENTER')">OK</button>
+    <button class="btn" onclick="sendInput('RIGHT')">▶</button>
+    <div></div>
+    <button class="btn" onclick="sendInput('DOWN')">▼</button>
+    <div></div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn" onclick="sendInput('BACK')">↩ Atrás</button>
+    <button class="btn" onclick="sendInput('HOME')">🏠 Inicio</button>
+    <button class="btn" onclick="sendInput('EXIT')">✕ Salir</button>
+  </div>
+
+  <div class="keyboard-row">
+    <input type="text" id="tvText" class="text-input" placeholder="Escribir en el TV...">
+    <button class="btn btn-small" style="padding: 0 14px;" onclick="sendTextToTV()">Enviar</button>
+  </div>
+
+  <div class="apps-grid">
+    <button class="btn app-btn yt" onclick="launchApp('youtube.leanback.v4')">YouTube</button>
+    <button class="btn app-btn nf" onclick="launchApp('netflix')">Netflix</button>
+    <button class="btn app-btn pv" onclick="launchApp('amazon')">Prime Video</button>
+    <button class="btn app-btn dp" onclick="launchApp('com.disney.disneyplus-prod')">Disney+</button>
+  </div>
+</div>
+
+<div class="help" id="sslHelp">
+  1ra vez: Abre <a id="certLink" href="https://192.168.1.98:3001" target="_blank">https://192.168.1.98:3001</a>, acepta el certificado del TV y vuelve aquí.
+</div>
+
+<script>
+  let ws = null;
+  let pointerWs = null;
+  let msgId = 1;
+  let isMuted = false;
+
+  const REGISTER_PAYLOAD = {
+    forcePairing: false,
+    pairingType: "PROMPT",
+    manifest: {
+      manifestVersion: 1,
+      appVersion: "1.1",
+      signed: {
+        created: "20140509",
+        appId: "com.lge.test",
+        vendorId: "com.lge",
+        localizedAppNames: { "": "Control Móvil", "es-ES": "Control Móvil" },
+        localizedVendorNames: { "": "LG Electronics" },
+        permissions: [
+          "TEST_SECURE", "CONTROL_INPUT_TEXT", "CONTROL_MOUSE_AND_KEYBOARD",
+          "READ_INSTALLED_APPS", "READ_LGE_SDX", "READ_NOTIFICATIONS", "SEARCH",
+          "WRITE_SETTINGS", "WRITE_NOTIFICATION_ALERT", "CONTROL_POWER",
+          "READ_CURRENT_CHANNEL", "READ_RUNNING_APPS", "READ_UPDATE_INFO",
+          "UPDATE_FROM_REMOTE_APP", "READ_LGE_TV_INPUT_EVENTS", "READ_TV_CURRENT_TIME"
+        ],
+        serial: "2f930e2d2cfe083771f68e4fe7bb07"
+      },
+      permissions: [
+        "LAUNCH", "LAUNCH_WEBAPP", "APP_TO_APP", "CLOSE", "TEST_OPEN", "TEST_PROTECTED",
+        "CONTROL_AUDIO", "CONTROL_DISPLAY", "CONTROL_INPUT_JOYSTICK",
+        "CONTROL_INPUT_MEDIA_RECORDING", "CONTROL_INPUT_MEDIA_PLAYBACK",
+        "CONTROL_INPUT_TV", "CONTROL_POWER", "READ_APP_STATUS", "READ_CURRENT_CHANNEL",
+        "READ_INPUT_DEVICE_LIST", "READ_NETWORK_STATE", "READ_RUNNING_APPS",
+        "READ_TV_CHANNEL_LIST", "WRITE_NOTIFICATION_TOAST", "READ_POWER_STATE", "READ_COUNTRY_INFO"
+      ]
+    }
+  };
+
+  function getTvIp() {
+    return document.getElementById("tvIpInput").value.trim() || "192.168.1.98";
+  }
+
+  function saveIp() {
+    const ip = getTvIp();
+    localStorage.setItem("lg_tv_ip", ip);
+    const link = document.getElementById("certLink");
+    link.href = `https://${ip}:3001`;
+    link.innerText = `https://${ip}:3001`;
+    connectTV();
+  }
+
+  function vibrate() {
+    if (navigator.vibrate) navigator.vibrate(20);
+  }
+
+  function setStatus(connected, text) {
+    document.getElementById("statusDot").className = "dot" + (connected ? " connected" : "");
+    document.getElementById("statusText").innerText = text;
+  }
+
+  function connectTV() {
+    if (ws) ws.close();
+    const ip = getTvIp();
+    setStatus(false, "Conectando...");
+
+    ws = new WebSocket(`wss://${ip}:3001`);
+
+    ws.onopen = () => {
+      setStatus(false, "Acepta en el TV...");
+      const payload = { ...REGISTER_PAYLOAD };
+      const savedKey = localStorage.getItem("lg_client_key_" + ip);
+      if (savedKey) payload["client-key"] = savedKey;
+
+      ws.send(JSON.stringify({
+        type: "register",
+        id: "register_0",
+        payload: payload
+      }));
+    };
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === "registered" && data.payload && data.payload["client-key"]) {
+        localStorage.setItem("lg_client_key_" + ip, data.payload["client-key"]);
+        setStatus(true, "Conectado");
+        initPointerSocket();
+      }
+      if (data.id === "pointer_req" && data.payload && data.payload.socketPath) {
+        pointerWs = new WebSocket(data.payload.socketPath);
+      }
+    };
+
+    ws.onerror = () => setStatus(false, "Toca el enlace abajo");
+    ws.onclose = () => {
+      if (document.getElementById("statusText").innerText === "Conectado") {
+        setStatus(false, "Desconectado");
+      }
+    };
+  }
+
+  function initPointerSocket() {
+    ws.send(JSON.stringify({
+      type: "request",
+      id: "pointer_req",
+      uri: "ssap://com.webos.service.networkinput/getPointerInputSocket"
+    }));
+  }
+
+  function sendSSAP(uri, payload = {}) {
+    vibrate();
+    if (!ws || ws.readyState !== WebSocket.OPEN) return connectTV();
+    ws.send(JSON.stringify({ type: "request", id: "cmd_" + (msgId++), uri, payload }));
+  }
+
+  function sendInput(buttonName) {
+    vibrate();
+    if (!pointerWs || pointerWs.readyState !== WebSocket.OPEN) return initPointerSocket();
+    pointerWs.send(`type:button\nname:${buttonName}\n\n`);
+  }
+
+  function sendTextToTV() {
+    const input = document.getElementById("tvText");
+    if (!input.value) return;
+    sendSSAP("ssap://com.webos.service.ime/insertText", { text: input.value, replace: 0 });
+    input.value = "";
+  }
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    sendSSAP("ssap://audio/setMute", { mute: isMuted });
+  }
+
+  function launchApp(appId) {
+    sendSSAP("ssap://system.launcher/launch", { id: appId });
+  }
+
+  window.onload = () => {
+    const savedIp = localStorage.getItem("lg_tv_ip");
+    if (savedIp) {
+      document.getElementById("tvIpInput").value = savedIp;
+      const link = document.getElementById("certLink");
+      link.href = `https://${savedIp}:3001`;
+      link.innerText = `https://${savedIp}:3001`;
+    }
+    connectTV();
+  };
+</script>
+</body>
+</html>
