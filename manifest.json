@@ -1,0 +1,8 @@
+{
+  "name": "Control Remoto LG",
+  "short_name": "Control LG",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212"
+}
